@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>后台管理 - 留言管理</title>
+  <style>
+    body{font-family:Arial,Helvetical,sans-serif;background:#0b1220;color:#e6eef8;padding:24px}
+    .container{max-width:900px;margin:0 auto}
+    h1{margin-bottom:12px}
+    .card{background:#071026;padding:12px;border-radius:8px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.03)}
+    .meta{color:#94a3b8;font-size:12px;margin-bottom:8px}
+    button{background:#ef4444;border:none;color:white;padding:8px 10px;border-radius:6px;cursor:pointer}
+    button.refresh{background:#7c3aed;margin-right:8px}
+    .actions{display:flex;gap:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>后台管理 — 留言列表</h1>
+    <div style="margin-bottom:12px">
+      <button class="refresh" id="refreshBtn">刷新</button>
+      <button id="logoutBtn">退出（仅清除浏览器缓存）</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script src="/admin.js"></script>
+</body>
+</html>

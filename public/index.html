@@ -1,0 +1,150 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>个人网站 - Express + SQLite 示例</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    *,*::before,*::after{box-sizing:border-box}
+    html,body,div,section,header,footer,main,nav,ul,li,h1,h2,h3,p,figure,img,form,input,textarea,button{margin:0;padding:0;border:0}
+    ul{list-style:none}
+    a{text-decoration:none;color:inherit}
+
+    :root{
+      --bg:#0f1724;
+      --card:#0b1220;
+      --muted:#94a3b8;
+      --accent:#7c3aed;
+      --glass: rgba(255,255,255,0.03);
+      --radius:12px;
+      --nav-height:64px;
+      --max-width:1100px;
+      --text:#e6eef8;
+      --success:#22c55e;
+      --error:#ef4444;
+    }
+
+    body{
+      font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, 'Helvetica Neue', Arial;
+      background: linear-gradient(180deg,#071027 0%, #071927 100%);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.5;
+      scroll-behavior:smooth;
+      padding-top:var(--nav-height);
+    }
+
+    .container{max-width:var(--max-width);margin:0 auto;padding:48px 20px}
+    nav{position:fixed;top:0;left:0;right:0;height:var(--nav-height);display:flex;align-items:center;z-index:40;backdrop-filter: blur(6px);background:linear-gradient(180deg, rgba(7,10,20,0.6), rgba(7,10,20,0.3));border-bottom:1px solid rgba(255,255,255,0.03);}
+    .nav-inner{max-width:var(--max-width);margin:0 auto;padding:0 20px;display:flex;align-items:center;justify-content:space-between;width:100%}
+    .brand{font-weight:700;letter-spacing:0.2px}
+    .nav-links{display:flex;gap:12px}
+    .nav-links a{padding:8px 12px;border-radius:8px;color:var(--muted);font-weight:600}
+    .nav-links a.active{background:var(--glass);color:var(--text)}
+    section{padding:64px 0}
+    h1{font-size:clamp(20px,2.6vw,36px);margin-bottom:12px}
+    h2{font-size:20px;margin-bottom:8px}
+    p.lead{color:var(--muted);max-width:70ch}
+    .hero{display:flex;align-items:center;gap:36px;flex-wrap:wrap}
+    .avatar{width:160px;height:160px;border-radius:50%;flex:0 0 160px;background:linear-gradient(135deg,var(--accent),#06b6d4);display:grid;place-items:center;color:white;font-weight:700;font-size:40px;box-shadow:0 6px 30px rgba(12,12,30,0.6)}
+    .hero-content{max-width:640px}
+    .welcome{display:inline-block;background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:999px;color:var(--muted);margin-bottom:12px}
+    .grid{display:grid;gap:18px}
+    .projects-grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:18px;border-radius:var(--radius);border:1px solid rgba(255,255,255,0.03);display:flex;flex-direction:column;gap:12px}
+    .card h3{font-size:16px}
+    .card p{color:var(--muted);font-size:14px}
+    .card small{color:var(--muted);font-size:12px}
+    .actions{margin-top:auto;display:flex;justify-content:flex-end}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    form{display:flex;flex-direction:column;gap:12px;max-width:700px}
+    input,textarea{background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.04);padding:10px;border-radius:8px;color:var(--text);outline:none}
+    textarea{min-height:120px;resize:vertical}
+    .status{display:none;padding:12px 16px;border-radius:10px;margin-bottom:18px;max-width:700px;box-shadow:0 14px 45px rgba(0,0,0,0.15)}
+    .status.info{background:rgba(59,130,246,0.16);color:#bfdbfe;border:1px solid rgba(59,130,246,0.25)}
+    .status.success{background:rgba(34,197,94,0.14);color:#dcfce7;border:1px solid rgba(34,197,94,0.3)}
+    .status.error{background:rgba(239,68,68,0.14);color:#fecaca;border:1px solid rgba(239,68,68,0.3)}
+    footer{padding:30px 0;color:var(--muted);text-align:center}
+    @media (max-width:720px){.hero{align-items:flex-start}.avatar{width:120px;height:120px}.nav-links{display:none}}
+    section[id]{scroll-margin-top:calc(var(--nav-height) + 12px)}
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div class="brand">个人网站</div>
+      <div class="nav-links" id="navLinks">
+        <a href="#home" class="nav-link">首页</a>
+        <a href="#about" class="nav-link">关于我</a>
+        <a href="#projects" class="nav-link">我的项目</a>
+        <a href="#messages" class="nav-link">留言板</a>
+        <a href="#contact" class="nav-link">联系方式</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section id="home" class="container hero">
+      <div class="avatar" aria-hidden="true">你</div>
+      <div class="hero-content">
+        <div class="welcome">欢迎来到我的主页</div>
+        <h1>你好，我是张三 — Express + SQLite 集成示例</h1>
+        <p class="lead">这是一个前后端整合的项目，前端托管于 Express，后端使用 SQLite 存储留言数据。</p>
+      </div>
+    </section>
+
+    <section id="about" class="container">
+      <h2>关于本项目</h2>
+      <p class="lead">项目演示了如何使用 Express 提供静态页面、REST API 以及 SQLite 数据库存储。通过留言板示例，可以实现前端表单提交与后端数据持久化。</p>
+    </section>
+
+    <section id="projects" class="container">
+      <h2>我的项目</h2>
+      <div class="grid projects-grid" role="list">
+        <article class="card" role="listitem">
+          <h3>前后端整合</h3>
+          <p>Express 提供静态内容与 API，SQLite 负责本地数据持久化。</p>
+        </article>
+        <article class="card" role="listitem">
+          <h3>留言板</h3>
+          <p>表单提交会发送 POST 请求到服务器，并将数据存入 SQLite 数据库。</p>
+        </article>
+        <article class="card" role="listitem">
+          <h3>全栈演示</h3>
+          <p>此站点展示了从用户界面到数据库的完整请求流程。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="messages" class="container">
+      <h2>留言板</h2>
+      <div id="statusBox" class="status info">正在加载留言...</div>
+      <div id="messageList" class="grid projects-grid"></div>
+      <p class="lead" style="margin-top:18px;">留言内容将保存在本地 SQLite 数据库中，刷新页面后仍可查看。</p>
+    </section>
+
+    <section id="contact" class="container">
+      <h2>联系方式</h2>
+      <div id="statusBox" class="status info"></div>
+      <form id="contactForm">
+        <input type="text" id="name" name="name" placeholder="姓名" required>
+        <input type="email" id="email" name="email" placeholder="邮箱" required>
+        <textarea id="message" name="message" placeholder="留言" required></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="submit" class="btn">发送留言</button>
+          <button type="reset" class="btn ghost">重置</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 张三。Express + SQLite 示例项目。
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>
