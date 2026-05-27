@@ -1,59 +1,47 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
-const sqlite3 = require('sqlite3').verbose();
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const dataDir = path.join(__dirname, 'data');
-const dbFile = path.join(dataDir, 'messages.sqlite');
-
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
-}
-
-const db = new sqlite3.Database(dbFile, (err) => {
-  if (err) {
-    console.error('无法打开 SQLite 数据库：', err.message);
-    process.exit(1);
-  }
-  console.log('SQLite 数据库已准备：', dbFile);
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL || 'postgres://localhost:5432/personal_db',
 });
 
-db.serialize(() => {
-  db.run(
-    `CREATE TABLE IF NOT EXISTS messages (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+async function ensureTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS messages (
+      id SERIAL PRIMARY KEY,
       name TEXT NOT NULL,
       email TEXT NOT NULL,
       message TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    )`,
-    (err) => {
-      if (err) {
-        console.error('创建 messages 表时出错：', err.message);
-      }
-    }
-  );
-});
+      created_at TIMESTAMP NOT NULL
+    );
+  `);
+}
+
+ensureTable()
+  .then(() => console.log('PostgreSQL 数据库已准备'))
+  .catch((err) => {
+    console.error('无法连接 PostgreSQL：', err.message);
+    process.exit(1);
+  });
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.get('/api/messages', (req, res) => {
-  db.all(
-    'SELECT id, name, email, message, created_at FROM messages ORDER BY id DESC LIMIT 20',
-    (err, rows) => {
-      if (err) {
-        console.error('查询留言出错：', err.message);
-        return res.status(500).json({ error: '无法读取留言' });
-      }
-      res.json(rows);
-    }
-  );
+app.get('/api/messages', async (req, res) => {
+  try {
+    const result = await pool.query('SELECT id, name, email, message, created_at FROM messages ORDER BY id DESC LIMIT 20');
+    res.json(result.rows);
+  } catch (err) {
+    console.error('查询留言出错：', err.message);
+    res.status(500).json({ error: '无法读取留言' });
+  }
 });
 
-app.post('/api/messages', (req, res) => {
+app.post('/api/messages', async (req, res) => {
   const { name, email, message } = req.body;
 
   if (!name || !email || !message) {
@@ -61,24 +49,22 @@ app.post('/api/messages', (req, res) => {
   }
 
   const createdAt = new Date().toISOString();
-  db.run(
-    'INSERT INTO messages (name, email, message, created_at) VALUES (?, ?, ?, ?)',
-    [name, email, message, createdAt],
-    function (err) {
-      if (err) {
-        console.error('插入留言时出错：', err.message);
-        return res.status(500).json({ error: '无法保存留言' });
-      }
-
-      res.status(201).json({
-        id: this.lastID,
-        name,
-        email,
-        message,
-        created_at: createdAt,
-      });
-    }
-  );
+  try {
+    const result = await pool.query(
+      'INSERT INTO messages (name, email, message, created_at) VALUES ($1, $2, $3, $4) RETURNING id',
+      [name, email, message, createdAt]
+    );
+    res.status(201).json({
+      id: result.rows[0].id,
+      name,
+      email,
+      message,
+      created_at: createdAt,
+    });
+  } catch (err) {
+    console.error('插入留言时出错：', err.message);
+    res.status(500).json({ error: '无法保存留言' });
+  }
 });
 
 app.get('/api/health', (req, res) => {
@@ -111,16 +97,16 @@ function checkAdmin(req, res, next) {
 }
 
 // 管理接口：删除留言
-app.delete('/api/messages/:id', checkAdmin, (req, res) => {
+app.delete('/api/messages/:id', checkAdmin, async (req, res) => {
   const id = req.params.id;
-  db.run('DELETE FROM messages WHERE id = ?', [id], function (err) {
-    if (err) {
-      console.error('删除留言时出错：', err.message);
-      return res.status(500).json({ error: '删除失败' });
-    }
-    if (this.changes === 0) return res.status(404).json({ error: '未找到留言' });
+  try {
+    const result = await pool.query('DELETE FROM messages WHERE id = $1', [id]);
+    if (result.rowCount === 0) return res.status(404).json({ error: '未找到留言' });
     res.json({ deletedId: id });
-  });
+  } catch (err) {
+    console.error('删除留言时出错：', err.message);
+    res.status(500).json({ error: '删除失败' });
+  }
 });
 
 // 后台管理页面
