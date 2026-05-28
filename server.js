@@ -120,5 +120,5 @@ app.use((req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`服务器已启动，访问 http://localhost:${PORT}`);
+    console.log(`服务器已启动，监听 http://0.0.0.0:${PORT}`);
 });
