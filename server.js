@@ -4,7 +4,7 @@ const fs = require('fs');
 const { Pool } = require('pg');
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgres://localhost:5432/personal_db',
 });
@@ -119,6 +119,6 @@ app.use((req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.listen(PORT, () => {
-  console.log(`服务器已启动，访问 http://localhost:${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+    console.log(`服务器已启动，访问 http://localhost:${PORT}`);
 });
